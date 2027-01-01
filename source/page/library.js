@@ -124,7 +124,30 @@ async function edit(x){if(busy)return;busy=true;coverRun++;note('Reading '+x.tit
     plan={...L.list,before:L.list.raw,contents:L.contents,dir:L.dir,romfs:L.romfs,made:[],moved:[],...m,edit:true,key:x.key,item:x,builtin:!f,title:x.title,clock:!!f&&hasMagic(patched)};
     await loadTexts();shots=[];stopEmu();if(f)takeShots(patched);else if(inApp)takeShots(await bytes(inApp));await details();note('')}
   catch(e){const[m,n]=fail(e);note(m+'. '+n,true)}finally{busy=false}}
-function afterDetails(){const p=plan;p.about=p.aboutWas=p.edit||p.drop?readAbout(p.old):'';
+// ---- link play ------------------------------------------------------------------
+// compatible_titles holds the codes of the games that can connect. In the built-in games the game itself comes first and SinglePak last.
+const LINK='compatible_titles',SINGLE='SinglePak',linked=()=>{const v=plan.entry[LINK];return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
+function setLinks(codes){const e=plan.entry,all=new Set(codes),list=[...all.has(plan.stem)?[plan.stem]:[],...[...all].filter(c=>c!==plan.stem&&c!==SINGLE),...all.has(SINGLE)?[SINGLE]:[]],put=[LINK,list],out=Object.entries(e).filter(([k])=>k!==LINK);
+  if(list.length){const was=Object.keys(e).indexOf(LINK),at=was>=0?was:out.findIndex(([k])=>k==='code')+1;out.splice(at,0,put)}plan.entry=Object.fromEntries(out)}
+function showLinks(){const p=plan,on=new Set(linked()),use=p.edit||p.drop||p.code?LINK in p.entry||lib.games.some(x=>LINK in x.e):false;$('linkbox').hidden=!use;if(!use)return;
+  const self=new Set([p.stem,p.old]),games=lib.games.filter(x=>!self.has(x.code)),names=new Map(games.map(x=>[x.code,x.title]));
+  p.linkFirst??=new Set(on);p.linkMore??=new Set;for(const c of on)if(c!==p.stem&&c!==SINGLE&&!names.has(c))p.linkMore.add(c);p.linkMore.delete(p.stem);
+  const rows=[[p.stem,'Another copy of this game'],...[...p.linkMore].map(c=>[c,'Not in your list']),...games.filter(x=>p.linkFirst.has(x.code)).map(x=>[x.code,x.title]),...games.filter(x=>!p.linkFirst.has(x.code)).map(x=>[x.code,x.title]),[SINGLE,'Single-Pak: the others need no copy of the game']];
+  const box=$('links'),top=box.scrollTop,focus=document.activeElement?.dataset?.link;
+  box.replaceChildren(...rows.map(([c,t])=>{const i=make('input',{type:'checkbox',checked:on.has(c),autocomplete:'off'});i.dataset.link=c;i.onchange=()=>{const now=linked();setLinks(i.checked?[...now,c]:now.filter(x=>x!==c));showRaw()};return make('label',{},i,make('span',{},t,make('small',{textContent:c})))}));
+  box.scrollTop=top;if(focus)[...box.querySelectorAll('input')].find(i=>i.dataset.link===focus)?.focus({preventScroll:true});
+  const list=linked(),lost=list.filter(c=>c!==p.stem&&c!==SINGLE&&!names.has(c)),hints=[];
+  if(!list.length)hints.push('Nothing is ticked, so this game has no link play.');
+  else{if(list[0]!==p.stem)hints.push('The built-in games name themselves first. Tick or untick anything here and the order is put right.');
+    if(lost.length)hints.push('Not in your list: '+lost.join(', ')+'.');
+    if(on.has(SINGLE)&&!p.entry.onecartridge_guides)hints.push('The built-in games use Single-Pak only together with pictures of instructions, which this game does not have.')}
+  $('linkmsg').textContent=hints.join(' ')}
+$('linkadd').onclick=()=>{const c=$('linkcode').value.trim();if(!/^[A-Z]-[A-Z0-9]{4}_[a-z]$/.test(c)){$('linkmsg').textContent='A code looks like A-BPRE_e.';return}$('linkcode').value='';setLinks([...linked(),c]);showRaw();$('links').scrollTop=0};
+$('linkcode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('linkadd').click()}};
+// a new game must not take over the partners of the game that served as its pattern
+function ownLinks(){const p=plan;if(p.edit||p.drop||!(LINK in p.entry))return;setLinks(+p.entry.players_count>1?[p.stem]:[]);p.linkFirst=p.linkMore=undefined;p.first=JSON.stringify(p.entry);showFields()}
+
+function afterDetails(){const p=plan;ownLinks();p.about=p.aboutWas=p.edit||p.drop?readAbout(p.old):'';
   $('about').value=p.about;$('aboutbox').hidden=!lib.texts?.length;$('artbox').hidden=!p.slots.length;$('romfacts').hidden=!patched.length;
   $('lead').textContent=p.builtin?'This game is built into the app. Your changes go on the card, over the app’s own.':p.edit?'Change anything you like, then save.':'Filled in from your ROM. Change anything you like.'+(p.noDate?' The release date is not in the ROM, so check it.':'');
   $('clockline').hidden=!p.clock&&!p.clash;$('clockline').textContent=p.clock?'Its clock follows the Switch.'+(p.once?' Set the time once inside the game.':''):p.clash?'Another mod uses the place of the clock plugin, so the game is added without the clock patch.':'';

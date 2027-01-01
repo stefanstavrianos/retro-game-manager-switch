@@ -37,7 +37,7 @@ swap("<p>Save inside the game and close the app first.</p>\n", "<p>See, add, cha
 cut('<div class="row"><button autocomplete="off" id="tozip"', "</div></div></div>\n<div id=\"p-usb\"", "")
 cut('<details id="appbox">', "</div>\n<svg", "")
 # step 3: details
-swap("<p>Filled in from your ROM. Change anything you like.</p>\n<div id=\"fields\"></div>", '<p id="lead"></p><p id="clockline"></p>\n<div id="fields"></div>\n<label id="aboutbox">Description<textarea id="about" autocomplete="off"></textarea></label>')
+swap("<p>Filled in from your ROM. Change anything you like.</p>\n<div id=\"fields\"></div>", '<p id="lead"></p><p id="clockline"></p>\n<div id="fields"></div>\n<label id="aboutbox">Description<textarea id="about" autocomplete="off"></textarea></label>\n<fieldset id="linkbox" hidden><legend>Link play</legend><p>Tick the games that this one can connect to. Only this game changes, so set the other one too.</p><div id="links"></div><div class="row"><input id="linkcode" autocomplete="off" spellcheck="false" maxlength="20" placeholder="A-BPRE_e" aria-label="Code of another game"><button autocomplete="off" class="plain" type="button" id="linkadd">Add a code</button></div><p id="linkmsg" role="status"></p></fieldset>')
 swap("<details><summary>Read from the ROM</summary>", '<details id="romfacts"><summary>Read from the ROM</summary>')
 swap('<div class="row"><button autocomplete="off" id="next">Continue</button><button autocomplete="off" class="plain" data-to="2">Back</button></div>', '<div class="row"><button autocomplete="off" id="next">Continue</button><button autocomplete="off" class="plain" id="back2">Back</button><button autocomplete="off" id="del">Delete game</button><p id="same" role="status"></p></div>')
 cut('<section class="step win" id="s5" hidden>', "</main>", parts["DONE"] + parts["LIBRARY"] + parts["CSS"] + parts["MORE"])
@@ -70,6 +70,11 @@ swap("f=p.edit&&await openAt(p.romfs,path)", "f=p.edit&&p.romfs&&await openAt(p.
 swap("pick:moved||(f?'keep':'auto'),now:f?await pictureFile(f):null", "pick:moved||(f||p.builtin?'keep':'auto'),now:f?await pictureFile(f):x.now||null")
 swap(":'No pictures could be taken from this ROM.", ":plan.builtin?'This picture is inside the app. Choose one of your own to replace it.':'No pictures could be taken from this ROM.")
 swap("[['Now on the card','keep'", "[[P.builtin?'Now in the app':'Now on the card','keep'")
+# link play: the list of partners holds codes, not files, so it can be changed
+swap("some(x=>partsOf(x)||x.includes(plan.stem))", "some(x=>partsOf(x)||!Array.isArray(v)&&x.includes(plan.stem))")
+swap("function showRaw(){const e=plan.entry;", "function showRaw(){showLinks();const e=plan.entry;")
+# pictures of another game, such as borrowed instructions, may be inside the app
+swap("if(/^\\/.*\\.\\w{2,8}$/.test(v)&&partsOf(v))return null;continue}", "if(/^\\/.*\\.\\w{2,8}$/.test(v)&&partsOf(v)&&v.includes(stemOf(romOf(e)||v)))return null;continue}")
 # names
 for a, b in (("switchrtc.py", "retro-game-manager.py"), ("stefanstavrianos/SwitchRTC/releases", "stefanstavrianos/retro-game-manager-switch/releases"), ("stefanstavrianos.github.io/SwitchRTC/", "stefanstavrianos.github.io/retro-game-manager-switch/"),
              ("SwitchRTC.exe", "RetroGameManager.exe"), ("SwitchRTC.deb", "RetroGameManager.deb"), ("SwitchRTC.rpm", "RetroGameManager.rpm"), ("window.switchrtcBridge", "window.managerBridge"), ("window.switchrtcUsb", "window.managerUsb"),

@@ -21,6 +21,8 @@ Chromium or Edge on a computer. There is nothing to install.
   filters and a search field.
 - **Changes a game:** name, publisher, release date, players, copyright, region, description,
   "GBC only", pictures, and every other field in the app's list.
+- **Sets link play:** tick the games that a game can connect to (`compatible_titles` in the list).
+  It decides what the app lists, and is no promise that two games work together.
 - **Adds a game** from a `.gba`, `.gbc` or `.gb` file. Name and code are filled in for you,
   and pictures are taken from the game itself: the page plays its opening in the background.
   You can also use your own pictures.

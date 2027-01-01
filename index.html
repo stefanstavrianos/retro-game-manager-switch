@@ -106,6 +106,7 @@ footer{padding:12px 22px;margin-bottom:12px;font-size:14px;color:#dfe6ff}footer 
 <div><h2 tabindex="-1" id="h2d">How it will look in the app</h2><p id="lead"></p><p id="clockline"></p>
 <div id="fields"></div>
 <label id="aboutbox">Description<textarea id="about" autocomplete="off"></textarea></label>
+<fieldset id="linkbox" hidden><legend>Link play</legend><p>Tick the games that this one can connect to. Only this game changes, so set the other one too.</p><div id="links"></div><div class="row"><input id="linkcode" autocomplete="off" spellcheck="false" maxlength="20" placeholder="A-BPRE_e" aria-label="Code of another game"><button autocomplete="off" class="plain" type="button" id="linkadd">Add a code</button></div><p id="linkmsg" role="status"></p></fieldset>
 <details><summary>All fields in the app’s list</summary><p>Everything the app stores about the game. Fields that hold file names are locked.</p><div id="raw"></div></details>
 <details id="romfacts"><summary>Read from the ROM</summary><dl id="facts"></dl></details></div>
 <div id="artbox"><div id="slots" role="group" aria-label="Pictures the app uses"></div><div id="strip" role="group" aria-label="Choose a picture"></div><p id="artmsg" role="status"></p>
@@ -156,6 +157,7 @@ details{background:#ffffff1f;border-radius:12px;padding:0 18px;margin-top:10px}s
 #libmsg{font-size:16px;margin:0 0 14px}#libmsg.bad{background:#ffe6e1;color:#5c140b;border-radius:8px;padding:12px 16px;max-width:none}#show{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}#show button{background:#ffffff1f;color:#fff;font-size:16px;min-height:44px;padding:8px 16px}#show [aria-pressed=true]{background:#fff;color:var(--ink)}#picked{position:sticky;top:8px;z-index:2;margin:0 0 18px;padding:10px 16px;background:#0b1233;border-radius:8px}.game{position:relative}.game .pic{position:relative}.game .pic em{position:absolute;left:8px;bottom:8px;place-self:end start;background:#fff;color:var(--ink);font:700 13px/1 Rubik,system-ui,sans-serif;border-radius:4px;padding:5px 7px;letter-spacing:.02em}.game .tag{position:absolute;top:8px;left:8px;background:#0b1233;color:#fff;border-radius:99px;padding:2px 9px;font-size:13px}.game[aria-pressed=true] .pic{outline:5px solid var(--red)}.game .tick{position:absolute;top:0;right:0;width:48px;height:48px;display:grid;place-items:center;cursor:pointer}.game .tick::after{content:"";width:28px;height:28px;border-radius:50%;background:#0b1233b3;border:3px solid #fff;box-sizing:border-box;display:grid;place-items:center;font-weight:700;color:#2b0500}.game .tick:hover::after{background:#fff}.game[aria-pressed=true] .tick::after{content:"✓";background:var(--red);border-color:var(--red)}#restore{margin-top:20px}
 #nolist .row{margin:14px 0}#nolist .card p{max-width:none}
 #aboutbox textarea{display:block;width:100%;font:17px/1.45 Rubik,system-ui,sans-serif;min-height:120px;padding:10px 12px;margin-top:5px;border:0;border-radius:6px;background:#fff;color:var(--ink);resize:vertical}#aboutbox{margin-bottom:14px}#same{font-size:15px;color:#ffd0c9;margin:0}#del{background:none;color:#ffd0c9;text-decoration:underline;padding-inline:4px}#clockline{font-size:16px}
+#linkbox{border:0;padding:0;margin:0 0 18px;min-width:0}#linkbox legend{font-weight:500;font-size:15px;padding:0}#linkbox p{font-size:15px;margin:4px 0 8px}#links{max-height:264px;overflow:auto;background:#0b1233;border-radius:6px;padding:4px 12px;margin-bottom:12px}#s3 #links label{display:flex;gap:12px;align-items:center;min-height:44px;padding:4px 0;font-size:16px;font-weight:400}#links input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--red)}#links small{display:block;font-size:13px;color:#c3d0ff}#linkbox .row{align-items:stretch;gap:8px}#linkcode{flex:1 1 140px;min-width:0;max-width:220px;font:17px Rubik,system-ui,sans-serif;min-height:44px;padding:9px 12px;border:0;border-radius:6px;background:#fff;color:var(--ink)}#linkmsg:empty{display:none}
 #s5 h2{overflow-wrap:anywhere}#s5 p{font-size:18px}
 </style>
 <section class="win" id="more" aria-label="About Retro Game Manager">
@@ -11078,7 +11080,7 @@ const stemOf=v=>partsOf(v).at(-1).replace(/\.\w+$/,'');
 async function study(e,romfs){       // can this entry serve as the pattern?
   const roms=new Set,pics=[];
   for(const v of new Set(strings(e))){const f=await openAt(romfs,v);
-    if(!f){if(/^\/.*\.\w{2,8}$/.test(v)&&partsOf(v))return null;continue}
+    if(!f){if(/^\/.*\.\w{2,8}$/.test(v)&&partsOf(v)&&v.includes(stemOf(romOf(e)||v)))return null;continue}
     if(await isRom(f)){roms.add(v);continue}
     try{const b=await pictureFile(f);pics.push({path:v,w:b.width,h:b.height})}catch{return null}}
   if(roms.size!==1)return null;const rom=[...roms][0],old=stemOf(rom);
@@ -11213,7 +11215,7 @@ $('own').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(c
 const facts=()=>{const d=patched;if(!d.length)return[];const gba=game.app==='gba',maker=gba?text(d,0xb0,2):d[0x14b]===0x33?text(d,0x144,2):d[0x14b].toString(16).padStart(2,'0'),region={E:'English',P:'Europe',J:'Japanese',D:'German',F:'French',I:'Italian',S:'Spanish',K:'Korean',U:'Australia'}[code[3]]||'Unknown';
   return[['Title in the ROM',gba?text(d,0xa0,12):text(d,0x134,11)],['Code',code],['Maker',maker==='01'?'Nintendo (01)':maker],['Edition',region+', revision '+d[gba?0xbc:0x14c]],['Size',d.length/1048576+' MB']]};
 const CONCEPTS=[['Name',k=>/title|name/i.test(k)&&!/file/i.test(k),'string','text'],['Publisher',k=>/publisher|developer/i.test(k),'string','text'],['Release date',(k,v)=>/release|date/i.test(k)&&!/lcla/i.test(k)&&/^\d{4}-\d\d-\d\d$/.test(v),'string','date'],['Players',k=>/player/i.test(k),'number','number'],['Copyright',k=>/copyright/i.test(k),'string','text']];
-const locked=(k,v)=>v===null||strings(v).some(x=>partsOf(x)||x.includes(plan.stem));
+const locked=(k,v)=>v===null||strings(v).some(x=>partsOf(x)||!Array.isArray(v)&&x.includes(plan.stem));
 const label=k=>{const t=k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_.]+/g,' ').toLowerCase();return t[0].toUpperCase()+t.slice(1)};
 function showFields(){const e=plan.entry,keys=Object.keys(e).filter(k=>!locked(k,e[k])),box=$('fields');box.replaceChildren();
   CONCEPTS.forEach(([name,is,type,input],n)=>{const ks=keys.filter(k=>typeof e[k]===type&&is(k,e[k]));if(!ks.length)return;
@@ -11226,7 +11228,7 @@ function showFields(){const e=plan.entry,keys=Object.keys(e).filter(k=>!locked(k
   if(now&&!plan.builtin){const l=document.createElement('label'),i=document.createElement('select');i.id='region';i.autocomplete='off';for(const[k,t]of Object.entries({...REGIONS,...REGIONS[now]?{}:{[now]:'Other'}}))i.append(new Option(t+' (_'+k+')',k,false,k===now));i.onchange=async()=>{i.disabled=true;$('next').disabled=true;try{await setRegion(i.value)}finally{$('next').disabled=false;i.disabled=false}};l.append('Region',i);box.append(l)}
   if(plan.canColor){const l=document.createElement('label'),i=document.createElement('input');l.className='tick';i.type='checkbox';i.id='gbc';i.checked=plan.color;i.autocomplete='off';i.onchange=async()=>{const on=i.checked;i.disabled=$('next').disabled=true;try{setColor(on);if(plan.code)await setCode(colorLetter(plan.stem,on),/_([a-z])$/.exec(plan.stem)?.[1]||'e');showRaw()}finally{i.disabled=$('next').disabled=false}};l.append(i,'GBC only');box.append(l)}
   showRaw()}
-function showRaw(){const e=plan.entry;$('raw').replaceChildren(...Object.keys(e).map(k=>{const v=e[k],l=document.createElement('label'),i=document.createElement('input'),m=document.createElement('small'),isText=typeof v==='string';
+function showRaw(){showLinks();const e=plan.entry;$('raw').replaceChildren(...Object.keys(e).map(k=>{const v=e[k],l=document.createElement('label'),i=document.createElement('input'),m=document.createElement('small'),isText=typeof v==='string';
   l.textContent=label(k);i.id='r-'+k;i.value=isText?v:JSON.stringify(v);i.disabled=locked(k,v);i.autocomplete='off';
   i.onchange=()=>{let x=i.value;if(!isText){try{x=JSON.parse(x)}catch{x=undefined}if(x===undefined||x===null||typeof x!==typeof v||Array.isArray(x)!==Array.isArray(v)){m.textContent='Keep the same kind of value as '+JSON.stringify(v)+'.';return}}m.textContent='';e[k]=x;showFields()};
   l.append(i,m);return l}))}
@@ -11492,7 +11494,30 @@ async function edit(x){if(busy)return;busy=true;coverRun++;note('Reading '+x.tit
     plan={...L.list,before:L.list.raw,contents:L.contents,dir:L.dir,romfs:L.romfs,made:[],moved:[],...m,edit:true,key:x.key,item:x,builtin:!f,title:x.title,clock:!!f&&hasMagic(patched)};
     await loadTexts();shots=[];stopEmu();if(f)takeShots(patched);else if(inApp)takeShots(await bytes(inApp));await details();note('')}
   catch(e){const[m,n]=fail(e);note(m+'. '+n,true)}finally{busy=false}}
-function afterDetails(){const p=plan;p.about=p.aboutWas=p.edit||p.drop?readAbout(p.old):'';
+// ---- link play ------------------------------------------------------------------
+// compatible_titles holds the codes of the games that can connect. In the built-in games the game itself comes first and SinglePak last.
+const LINK='compatible_titles',SINGLE='SinglePak',linked=()=>{const v=plan.entry[LINK];return Array.isArray(v)?v.filter(x=>typeof x==='string'):[]};
+function setLinks(codes){const e=plan.entry,all=new Set(codes),list=[...all.has(plan.stem)?[plan.stem]:[],...[...all].filter(c=>c!==plan.stem&&c!==SINGLE),...all.has(SINGLE)?[SINGLE]:[]],put=[LINK,list],out=Object.entries(e).filter(([k])=>k!==LINK);
+  if(list.length){const was=Object.keys(e).indexOf(LINK),at=was>=0?was:out.findIndex(([k])=>k==='code')+1;out.splice(at,0,put)}plan.entry=Object.fromEntries(out)}
+function showLinks(){const p=plan,on=new Set(linked()),use=p.edit||p.drop||p.code?LINK in p.entry||lib.games.some(x=>LINK in x.e):false;$('linkbox').hidden=!use;if(!use)return;
+  const self=new Set([p.stem,p.old]),games=lib.games.filter(x=>!self.has(x.code)),names=new Map(games.map(x=>[x.code,x.title]));
+  p.linkFirst??=new Set(on);p.linkMore??=new Set;for(const c of on)if(c!==p.stem&&c!==SINGLE&&!names.has(c))p.linkMore.add(c);p.linkMore.delete(p.stem);
+  const rows=[[p.stem,'Another copy of this game'],...[...p.linkMore].map(c=>[c,'Not in your list']),...games.filter(x=>p.linkFirst.has(x.code)).map(x=>[x.code,x.title]),...games.filter(x=>!p.linkFirst.has(x.code)).map(x=>[x.code,x.title]),[SINGLE,'Single-Pak: the others need no copy of the game']];
+  const box=$('links'),top=box.scrollTop,focus=document.activeElement?.dataset?.link;
+  box.replaceChildren(...rows.map(([c,t])=>{const i=make('input',{type:'checkbox',checked:on.has(c),autocomplete:'off'});i.dataset.link=c;i.onchange=()=>{const now=linked();setLinks(i.checked?[...now,c]:now.filter(x=>x!==c));showRaw()};return make('label',{},i,make('span',{},t,make('small',{textContent:c})))}));
+  box.scrollTop=top;if(focus)[...box.querySelectorAll('input')].find(i=>i.dataset.link===focus)?.focus({preventScroll:true});
+  const list=linked(),lost=list.filter(c=>c!==p.stem&&c!==SINGLE&&!names.has(c)),hints=[];
+  if(!list.length)hints.push('Nothing is ticked, so this game has no link play.');
+  else{if(list[0]!==p.stem)hints.push('The built-in games name themselves first. Tick or untick anything here and the order is put right.');
+    if(lost.length)hints.push('Not in your list: '+lost.join(', ')+'.');
+    if(on.has(SINGLE)&&!p.entry.onecartridge_guides)hints.push('The built-in games use Single-Pak only together with pictures of instructions, which this game does not have.')}
+  $('linkmsg').textContent=hints.join(' ')}
+$('linkadd').onclick=()=>{const c=$('linkcode').value.trim();if(!/^[A-Z]-[A-Z0-9]{4}_[a-z]$/.test(c)){$('linkmsg').textContent='A code looks like A-BPRE_e.';return}$('linkcode').value='';setLinks([...linked(),c]);showRaw();$('links').scrollTop=0};
+$('linkcode').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('linkadd').click()}};
+// a new game must not take over the partners of the game that served as its pattern
+function ownLinks(){const p=plan;if(p.edit||p.drop||!(LINK in p.entry))return;setLinks(+p.entry.players_count>1?[p.stem]:[]);p.linkFirst=p.linkMore=undefined;p.first=JSON.stringify(p.entry);showFields()}
+
+function afterDetails(){const p=plan;ownLinks();p.about=p.aboutWas=p.edit||p.drop?readAbout(p.old):'';
   $('about').value=p.about;$('aboutbox').hidden=!lib.texts?.length;$('artbox').hidden=!p.slots.length;$('romfacts').hidden=!patched.length;
   $('lead').textContent=p.builtin?'This game is built into the app. Your changes go on the card, over the app’s own.':p.edit?'Change anything you like, then save.':'Filled in from your ROM. Change anything you like.'+(p.noDate?' The release date is not in the ROM, so check it.':'');
   $('clockline').hidden=!p.clock&&!p.clash;$('clockline').textContent=p.clock?'Its clock follows the Switch.'+(p.once?' Set the time once inside the game.':''):p.clash?'Another mod uses the place of the clock plugin, so the game is added without the clock patch.':'';
