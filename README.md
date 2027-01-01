@@ -17,8 +17,8 @@ Chromium or Edge on a computer. There is nothing to install.
 ## What it does
 
 - **Finds the apps** on your Switch or its SD card, and shows how many games each one has.
-- **Shows all games**, yours and the ones built into the app, with cover, code, filters and a
-  search field.
+- **Shows all games**, yours and the ones built into the app, with cover, code, region,
+  filters and a search field.
 - **Changes a game:** name, publisher, release date, players, copyright, region, description,
   "GBC only", pictures, and every other field in the app's list.
 - **Adds a game** from a `.gba`, `.gbc` or `.gb` file. Name and code are filled in for you,
@@ -27,9 +27,10 @@ Chromium or Edge on a computer. There is nothing to install.
 - **Gives Pokémon games their clock.** Gold, Silver, Crystal, Ruby, Sapphire and Emerald get
   the patch and plugin of [SwitchRTC](https://github.com/stefanstavrianos/SwitchRTC), so that
   their clock follows the Switch.
-- **Deletes games**, one or several at once. Your own are deleted with their files. Built-in
-  ones disappear from the app, but their files stay inside it. Saves are not touched.
-- **Brings built-in games back** from the app's own files, and shows their covers.
+- **Deletes games**, one or several at once. Deleted games leave the app and wait under
+  **Hidden**, where you can restore them. Your own can also be deleted there for good, with
+  their files. Built-in games stay inside the app. Saves are not touched.
+- **Finds missing built-in games** in the app's own files, and shows their covers.
 - **Undo.** Every change keeps a copy of the old list on the card, is read back to check it,
   and can be undone on the next page.
 
@@ -76,13 +77,15 @@ that back with `python3 retro-game-manager.py --undo-usb`, or by removing the Li
   which the app's filter uses. Changing the region of a game changes its code, and the app may
   then not find the old save.
 - **Built-in games:** they show here when they are in the list on your card. If some are
-  missing, or to see their covers, press "Bring back built-in games" and choose the app's own
+  missing, or to see their covers, press "Find all built-in games and their covers" and choose the app's own
   RomFS (dumped with nxdumptool).
 - **No list on the card yet:** choose the app's own RomFS (dumped with nxdumptool) to keep its
   built-in games, or start a new list that shows only the games you add. The built-in games
   come back when you delete the last one.
 - **Something looks wrong:** copy the newest file from `retro-game-manager-backup` in the
   app's folder back over `romfs/titles/lclassics.titlesdb`.
+
+Hidden games are remembered in `retro-game-manager-hidden.json` in the app's folder.
 
 | App | Folder on the SD card |
 | --- | --- |
