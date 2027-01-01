@@ -1,0 +1,61 @@
+# Builds and tries the apps on every change, then puts them in the "latest" release.
+name: Apps
+on:
+  push: { branches: [main, master] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pyinstaller pillow
+      - run: pyinstaller --onefile --noconsole --name RetroGameManager --icon source/app/icon.png retro-game-manager.py
+      - name: Try the app
+        shell: bash
+        run: |
+          RGM_QUIET=1 ./dist/RetroGameManager.exe &
+          python source/app/try.py
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/RetroGameManager.exe }
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y rpm
+      - run: sh source/app/build-deb.sh "1.0.${{ github.run_number }}" && sh source/app/build-rpm.sh "1.0.${{ github.run_number }}"
+      - name: Try the .deb
+        run: |
+          sudo apt-get install -y ./dist/RetroGameManager.deb
+          RGM_QUIET=1 retro-game-manager &
+          python3 source/app/try.py
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: "dist/RetroGameManager.*" }
+  fedora:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: dist }
+      - name: Try the .rpm
+        run: |
+          dnf install -y --setopt=install_weak_deps=False ./dist/RetroGameManager.rpm
+          RGM_QUIET=1 retro-game-manager &
+          python3 source/app/try.py
+  release:
+    needs: [windows, fedora]
+    runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: |
+          N="Windows: RetroGameManager.exe. Ubuntu, Debian, Mint: RetroGameManager.deb. Fedora: RetroGameManager.rpm. Other systems: retro-game-manager.py."
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Retro Game Manager" --notes "$N"
+          gh release edit latest --notes "$N"
+          gh release upload latest dist/RetroGameManager.exe dist/RetroGameManager.deb dist/RetroGameManager.rpm retro-game-manager.py --clobber

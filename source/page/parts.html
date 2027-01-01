@@ -1,0 +1,30 @@
+<!--CSS-->
+<style>
+#s6,#s7{grid-template-columns:minmax(0,1fr)}#s7{align-items:start}#apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:20px 0 12px}
+.app{display:grid;justify-items:start;justify-content:start;text-align:left;gap:4px;padding:18px 20px;background:#fff;color:var(--ink);border-radius:8px;align-content:start}.app b{font-size:21px;line-height:1.2}.app span{font-weight:400;font-size:16px}.app small{font-size:14px;font-weight:500;background:var(--soft);border-radius:99px;padding:3px 10px;margin-top:6px}.app:disabled{opacity:1;background:#ffffff1f;color:#fff}
+#bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0}#find{flex:1 1 200px;max-width:340px;font:17px Rubik,system-ui,sans-serif;min-height:48px;padding:9px 14px;border:0;border-radius:8px;background:#fff;color:var(--ink)}
+#games{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 14px;align-items:start}.game{display:block;text-align:left;background:none;color:#fff;padding:0;border-radius:8px;font-weight:400}.game .pic{display:grid;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#2b3a80;place-items:center}.game .pic>*{grid-area:1/1}.game .pic i{font:700 44px Rubik,system-ui,sans-serif;color:#9db0f5}.game img{width:100%;height:100%;object-fit:cover}.game b{display:block;font-size:16px;line-height:1.3;margin-top:8px;overflow-wrap:anywhere}.game small{font-size:14px;color:#c3d0ff}.game:hover .pic{outline:3px solid #fff}
+#libmsg{font-size:16px;margin:0 0 14px}#libmsg.bad{background:#ffe6e1;color:#5c140b;border-radius:8px;padding:12px 16px;max-width:none}#builtin{display:flex;flex-wrap:wrap;gap:4px 18px;padding-bottom:14px}.line{background:none;color:#fff;padding:4px 0;min-height:44px;text-align:left;font-weight:400;text-decoration:underline}#inapp{margin-top:22px}
+#nolist .row{margin:14px 0}#nolist .card p{max-width:none}
+#aboutbox textarea{display:block;width:100%;font:17px/1.45 Rubik,system-ui,sans-serif;min-height:120px;padding:10px 12px;margin-top:5px;border:0;border-radius:6px;background:#fff;color:var(--ink);resize:vertical}#aboutbox{margin-bottom:14px}#same{font-size:15px;color:#ffd0c9;margin:0}#del{background:none;color:#ffd0c9;text-decoration:underline;padding-inline:4px}#clockline{font-size:16px}
+#s5 h2{overflow-wrap:anywhere}#s5 p{font-size:18px}
+</style>
+<!--LIBRARY-->
+<section class="step win" id="s6" hidden>
+<div><h2 tabindex="-1">Choose an app</h2><p>Classics apps found on your Switch or its card.</p><div id="apps"></div><p id="appsnote"></p><button autocomplete="off" class="plain" id="leave">Disconnect</button></div>
+</section>
+<section class="step win" id="s7" hidden>
+<div><h2 tabindex="-1" id="h7">Games</h2>
+<div id="bar"><button autocomplete="off" id="add">Add a game</button><input id="find" type="search" placeholder="Find a game" aria-label="Find a game" autocomplete="off" hidden><button autocomplete="off" class="plain" id="toapps">All apps</button></div>
+<p id="libmsg" role="status" hidden></p>
+<div id="nolist" hidden><div class="card"><b>This app has no list on the card yet</b><p>To keep its built-in games next to yours, copy the app’s RomFS to your computer or card with nxdumptool on the Switch, then choose that folder.</p><div class="row"><button autocomplete="off" id="appfiles">Choose app files</button><span id="appmsg" role="status"></span></div><p>Or start a new list. The app then shows only the games you add. Its own games come back when you delete the last one.</p><div class="row"><button autocomplete="off" class="alt" id="fresh" style="background:var(--soft)">Start a new list</button></div></div></div>
+<p id="empty" hidden></p><div id="games"></div>
+<details id="inapp" hidden><summary></summary><div id="builtin"></div></details></div>
+</section>
+<!--DONE-->
+<section class="step win" id="s5" hidden>
+<div><h2 tabindex="-1" id="h5">Saved</h2><p id="t1"></p><p>When you have finished: <span id="t2"></span></p>
+<div class="card" id="c5" role="status" hidden><b></b><p></p></div>
+<div class="row"><button autocomplete="off" id="restart">Back to the games</button><button autocomplete="off" class="plain" id="undo">Undo</button></div></div>
+<svg viewBox="0 0 260 260" role="img" aria-label="A clock showing the current time"><circle cx="135" cy="136" r="120" fill="#141f55" opacity=".6"/><g class="clock" transform="translate(130 128) scale(1.16)"></g></svg>
+</section>

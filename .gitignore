@@ -1,0 +1,14 @@
+# Never commit games or saves
+*.gba
+*.gb
+*.gbc
+*.sav
+*.srm
+*.nsp
+*.xci
+*.o
+*.elf
+dist/
+build/
+*.spec
+__pycache__/
