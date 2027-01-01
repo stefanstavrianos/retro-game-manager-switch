@@ -117,7 +117,7 @@ async function edit(x){if(busy)return;busy=true;coverRun++;note('Reading '+x.tit
 function afterDetails(){const p=plan;p.about=p.aboutWas=p.edit||p.drop?readAbout(p.old):'';
   $('about').value=p.about;$('aboutbox').hidden=!lib.texts?.length;$('artbox').hidden=!p.slots.length;$('romfacts').hidden=!patched.length;
   $('lead').textContent=p.builtin?'This game is built into the app. Your changes go on the card, over the app’s own.':p.edit?'Change anything you like, then save.':'Filled in from your ROM. Change anything you like.'+(p.noDate?' The release date is not in the ROM, so check it.':'');
-  $('clockline').hidden=!p.clock&&!p.clash;$('clockline').textContent=p.clock?'Its clock follows the Switch.':p.clash?'Another mod uses the place of the clock plugin, so the game is added without the clock patch.':'';
+  $('clockline').hidden=!p.clock&&!p.clash;$('clockline').textContent=p.clock?'Its clock follows the Switch.'+(p.once?' Set the time once inside the game.':''):p.clash?'Another mod uses the place of the clock plugin, so the game is added without the clock patch.':'';
   $('del').hidden=!p.edit;$('same').textContent='';$('back2').onclick=()=>{if(!busy){stopEmu();p.edit?backToGames():to(1)}}}
 $('about').oninput=e=>{plan.about=e.target.value.trim()};
 const backToGames=()=>{to(7);showGames();loadCovers()};
@@ -133,6 +133,11 @@ async function planNew(){const L=lib;let p=L.fresh&&!L.list?null:await planAdd(L
   const standard=!L.list||L.list.file.join('/')==='titles/lclassics.titlesdb'&&Object.values(dig(L.list.json,L.list.at)).every(e=>e.code&&e.rom&&e.cover);if(!standard)return{stop:'The list of this app has a shape that this page does not know. Use the app’s own files.'};
   p={json:{titles:{}},at:['titles'],file:['titles','lclassics.titlesdb'],before:null,...L.list,...templateOf(L.key),contents:L.contents,dir:L.dir,romfs:L.romfs,made:[],moved:[]};if(L.list)p.before=L.list.raw;
   p.code=await freeCode(p,L.romfs);return p.code?p:{stop:'Every code for this game is already used.'}}
+// a question under the file: true, false, or null if the user goes back
+let answer=null;
+function ask(title,text,yes='Add it as it is',no=''){$('ask').querySelector('b').textContent=title;$('ask').querySelector('p').textContent=text;$('askyes').textContent=yes;$('askno').textContent=no;$('askno').hidden=!no;$('ask').hidden=false;$('drop').inert=true;$('askyes').focus();
+  return new Promise(ok=>{answer=v=>{answer=null;$('ask').hidden=true;$('drop').inert=false;ok(v)}})}
+$('askyes').onclick=()=>answer?.(true);$('askno').onclick=()=>answer?.(false);
 async function check(file){
   if(!file||busy||step!==1)return;const no=(m,n)=>card(1,1,m,n);$('drop').style.removeProperty('--cart');original=patched=null;found=[];
   if(file.size>33554432)return no('This file is too big','A Game Boy ROM is at most 32 MB.');
@@ -144,20 +149,24 @@ async function check(file){
     if((gba?'gba':'gb')!==L.key)return no('This is a '+(gba?'Game Boy Advance':'Game Boy')+' game','You are in the '+APPS[L.key].name+' app. Go back and open the other app first.');
     id=gba?text(d,0xac,4):text(d,0x134,15);code=gba?id:d[0x143]&0x80?text(d,0x13f,4):'';
     if(d.length&d.length-1){let n=32768;while(n<d.length)n*=2;const x=new Uint8Array(n);x.set(d);d=x}   // the app wants a full cartridge size
-    const h=sha1(d),g=GAMES.find(g=>(g.app==='gba')===gba&&id.startsWith(g.match)),good=ORIGINALS.has(h),ready=hasMagic(d),base=Object.keys(TESTED).find(k=>TESTED[k]===h)||h;let o=null;
-    if(g&&!ready){o=(gba?patchGba:patchGb)(d);if(o&&TESTED[h]&&TESTED[h]!==sha1(o))o=null}
+    const h=sha1(d),g=GAMES.find(g=>(g.app==='gba')===gba&&id.startsWith(g.match)),good=ORIGINALS.has(h),ready=hasMagic(d),base=Object.keys(TESTED).find(k=>TESTED[k]===h)||h;let o=null,once=false;
     const known=g&&(ORIGINALS.has(base)||good),maker=gba?text(d,0xb0,2):d[0x14b]===0x33?text(d,0x144,2):d[0x14b]===1?'01':'';
     hackName=known?'Pokémon '+g.name+' Version':HACKS[base]||cleanName(file.name);ownCode=!!known||/^[A-Z0-9]{4}$/.test(code)&&!/^(BPR|BPG|BPE|AXV|AXP|BYT|AAU|AAX)/.test(code);
     game={name:known?g.name:hackName,app:L.key,color:g?.color||'#5a6ea8',info:known?g.info:{date:'2001-01-01',players:1,copyright:'',publisher:maker==='01'||g?'Nintendo':'',saves:1}};if(g)$('drop').style.setProperty('--cart',g.color);
-    const clash=!!o&&L.plugin==='other',clock=ready||!!o&&!clash;patched=clock&&o?o:d;fromHash=h;toHash=sha1(patched);
+    let clash=false;
+    if(!ready){card(1,0,hackName+' found','Looking for a clock in the game…');await pause(30);const c=findClock(d,gba);if(c.d&&TESTED[h]&&TESTED[h]!==sha1(c.d))delete c.d;clash=!!c.d&&L.plugin==='other';
+      if(c.kind){card(1);const yes=await ask(...clash?['This game has a clock','It could follow the clock of the Switch, but another mod uses the place of the clock plugin. The game can be added without this.']:c.d?['This game has a clock','Do you want it to follow the clock of your Switch? The app does not keep the time of a cartridge by itself.'+(c.set?' This page has not met this clock before, so make a copy of your save first. Then set the time once inside the game.':''),'Yes, use the clock of the Switch','No, leave it as it is']
+        :c.kind==='own'?['This game seems to keep its own time','It counts time inside the game and does not ask a clock chip, so it cannot follow the clock of the Switch. The game can be added as it is.']:['This game has a clock','It is a kind that this page cannot connect to the clock of the Switch. The game can be added, but its clock may stand still.']);
+        if(yes===null)return card(1);if(yes&&c.d&&!clash){o=c.d;once=!!c.set}}}
+    const clock=ready||!!o;patched=clock&&o?o:d;fromHash=h;toHash=sha1(patched);
     const twin=L.games.find(x=>x.title.toLowerCase()===hackName.toLowerCase());
     card(1,0,hackName+(clock?' found. Its clock will follow the Switch':' found'),twin?'A game with this name is already in the app. This one is added next to it.':'');
     shots=[];takeShots(patched);const p=await planNew();if(p.stop)return no('The game cannot be added',p.stop);
-    plan=Object.assign(p,{edit:false,clock,clash,noDate:!known,title:hackName});await loadTexts();await pause(700);await details()}
+    plan=Object.assign(p,{edit:false,clock,once,clash,noDate:!known,title:hackName});await loadTexts();await pause(700);await details()}
   catch(e){no('The game could not be read',e.message||'Try choosing it again.')}finally{busy=false}}
 $('file').onchange=e=>{const f=e.target.files[0];check(f);e.target.value=''};
 $('add').onclick=()=>{if(busy||!lib)return;coverRun++;card(1);$('drop').style.removeProperty('--cart');to(1)};
-$('back1').onclick=()=>{if(!busy){stopEmu();backToGames()}};
+$('back1').onclick=()=>{if(answer){answer(null);busy=false}if(!busy){stopEmu();backToGames()}};
 for(const t of['dragenter','dragover'])addEventListener(t,e=>{e.preventDefault();if(step===1)$('drop').classList.add('over')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over')});
 addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');check(e.dataTransfer.files[0])});

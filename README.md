@@ -24,9 +24,12 @@ Chromium or Edge on a computer. There is nothing to install.
 - **Adds a game** from a `.gba`, `.gbc` or `.gb` file. Name and code are filled in for you,
   and pictures are taken from the game itself: the page plays its opening in the background.
   You can also use your own pictures.
-- **Gives Pokémon games their clock.** Gold, Silver, Crystal, Ruby, Sapphire and Emerald get
-  the patch and plugin of [SwitchRTC](https://github.com/stefanstavrianos/SwitchRTC), so that
-  their clock follows the Switch.
+- **Checks for a clock.** When you add a game, the page looks for a clock in it and asks if you
+  want it to follow the clock of the Switch. If you say yes, the game gets the patch and the
+  plugin of [SwitchRTC](https://github.com/stefanstavrianos/SwitchRTC). This also works for many
+  ROM hacks that the page has never seen: it runs the clock code against a pretend clock, learns
+  what it does, replaces it, and checks the result. In such a hack, set the time once inside
+  the game. Hacks that count their own time cannot follow the Switch, and the page says so.
 - **Deletes games**, one or several at once. Deleted games leave the app and wait under
   **Hidden**, where you can restore them. Your own can also be deleted there for good, with
   their files. Built-in games stay inside the app. Saves are not touched.
@@ -103,7 +106,7 @@ Hidden games are remembered in `retro-game-manager-hidden.json` in the app's fol
 
 - `source/page/engine.html` is the page of SwitchRTC, copied as it is. It brings the
   connections, the clock patch, the list format, the pictures and the details.
-- `source/page/` holds what makes it a manager.
+- `source/page/` holds what makes it a manager. `clock.js` is the check for clocks.
 - `source/helper/helper.py` is the program around the page.
 - `source/app/` builds the packages. GitHub builds and tries them after every change.
 

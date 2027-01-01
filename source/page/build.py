@@ -27,8 +27,8 @@ cut('<ol id="rail">', '</header>', '<ol id="rail"><li>Connect</li><li>App</li><l
 swap("{...game.info,publisher:'Nintendo',saves:0}", "{publisher:'Nintendo',saves:0,...game.info}")
 swap("e[k]=Math.max(...all.map(x=>+x[k]||0))+1", "e[k]=Math.max(0,...all.map(x=>+x[k]||0))+1")
 # step 1: any Game Boy game
-cut('<div><h2 tabindex="-1">Choose your Pokémon ROM</h2>', '<div class="card" id="c1"', '<div><h2 tabindex="-1">Choose a game</h2><p>A .gba, .gbc or .gb file from this computer. Your file is not changed. Pokémon games with a clock also get the clock patch.</p>\n')
-swap('<button autocomplete="off" id="anyway" hidden>Use this ROM anyway</button></div>', '<button autocomplete="off" class="plain" id="back1">Back to the games</button></div>')
+cut('<div><h2 tabindex="-1">Choose your Pokémon ROM</h2>', '<div class="card" id="c1"', '<div><h2 tabindex="-1">Choose a game</h2><p>A .gba, .gbc or .gb file from this computer. Your file is not changed. If the game has a clock, you can let it follow the clock of the Switch.</p>\n')
+swap('<button autocomplete="off" id="anyway" hidden>Use this ROM anyway</button></div>', '<div class="card" id="ask" role="group" hidden><b></b><p></p><div class="row"><button autocomplete="off" id="askyes"></button><button autocomplete="off" class="plain" id="askno"></button></div></div><button autocomplete="off" class="plain" id="back1">Back to the games</button></div>')
 setup = '<div id="setup" hidden><b></b><p></p><div class="getapp" id="appnow"></div><details id="applater" hidden><summary>If it does not work, use the app</summary><div class="getapp"></div></details></div>\n'
 # step 2: connect comes first
 swap("<p>Save inside the game and close the app first.</p>\n", "<p>See, add, change and delete the games in your Nintendo Classics apps. Close the app on the Switch first.</p>\n" + setup)
@@ -58,7 +58,7 @@ swap("const facts=()=>{const d=patched,", "const facts=()=>{const d=patched;if(!
 swap("p.canColor=game.app==='gb'&&", "p.canColor=!p.builtin&&game.app==='gb'&&")
 swap("  if(now){const l=", "  if(now&&!plan.builtin){const l=")
 swap("showFields();showArt();to(3)}\n$('next').onclick=()=>{if(busy)return;prepare();to(4)};", "showFields();showArt();afterDetails();to(3)}")
-cut("// ---- step 4: install ---", "// ---- the village behind the page", read(here, "library.js") + "\n" + read(here, "save.js") + "\n")
+cut("// ---- step 4: install ---", "// ---- the village behind the page", read(here, "clock.js") + "\n" + read(here, "library.js") + "\n" + read(here, "save.js") + "\n")
 swap("tick();setInterval(tick,1000);to(1);", "tick();setInterval(tick,1000);to(2);")
 swap("const style=(o,v)=>low(o)?", "const style=(o,v)=>low(o)&&/[a-z]/.test(o)?")
 swap("f=p.edit&&await openAt(p.romfs,path)", "f=p.edit&&p.romfs&&await openAt(p.romfs,path)")
