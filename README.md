@@ -30,6 +30,8 @@ Chromium or Edge on a computer. There is nothing to install.
   ROM hacks that the page has never seen: it runs the clock code against a pretend clock, learns
   what it does, replaces it, and checks the result. In such a hack, set the time once inside
   the game. Hacks that count their own time cannot follow the Switch, and the page says so.
+- **Shows added games as new.** Every game you add gets today's date as the day it joined the app,
+  so it is among the newest. Tick games and press "Show as new" to do the same for older ones.
 - **Deletes games**, one or several at once: tick the circle on each cover and press Delete.
   Hold Shift to tick a whole row of games. Deleted games leave the app and wait under
   **Hidden**, where you can restore them. Your own can also be deleted there for good, with

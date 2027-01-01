@@ -26,6 +26,8 @@ cut('<ol id="rail">', '</header>', '<ol id="rail"><li>Connect</li><li>App</li><l
 # small changes in the shared code
 swap("{...game.info,publisher:'Nintendo',saves:0}", "{publisher:'Nintendo',saves:0,...game.info}")
 swap("e[k]=Math.max(...all.map(x=>+x[k]||0))+1", "e[k]=Math.max(0,...all.map(x=>+x[k]||0))+1")
+# the loudness of a game, not a number of its own
+swap("else if(Number.isInteger(o)&&(k==='volume'||", "else if(k==='volume')e[k]=100;\n    else if(Number.isInteger(o)&&(")
 # step 1: any Game Boy game
 cut('<div><h2 tabindex="-1">Choose your Pokémon ROM</h2>', '<div class="card" id="c1"', '<div><h2 tabindex="-1">Choose a game</h2><p>A .gba, .gbc or .gb file from this computer. Your file is not changed. If the game has a clock, you can let it follow the clock of the Switch.</p>\n')
 swap('<button autocomplete="off" id="anyway" hidden>Use this ROM anyway</button></div>', '<div class="card" id="ask" role="group" hidden><b></b><p></p><div class="row"><button autocomplete="off" id="askyes"></button><button autocomplete="off" class="plain" id="askno"></button></div></div><button autocomplete="off" class="plain" id="back1">Back to the games</button></div>')
