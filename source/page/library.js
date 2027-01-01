@@ -47,15 +47,21 @@ async function openApp(key,msg=''){if(busy)return;busy=true;to(7);coverRun++;$('
     game={name:'',app:key,color:'#5a6ea8',info:{}};hadPlugin=plugin==='ours';showGames();note(msg)}
   catch(e){const[m,n]=fail(e);note(m+'. '+n,true)}finally{busy=false;$('add').disabled=!lib||lib.key!==key||!(lib.list||appList||lib.fresh)}
   loadCovers()}
+// Ticking the circle of a game starts choosing. Shift chooses everything from the last one to this one.
+let quick=false,lastTile=null;
+function choose(b,range){const tiles=[...$('games').children],on=!picked.has(b.game),from=tiles.indexOf(lastTile),to=tiles.indexOf(b);for(const t of range&&from>=0?tiles.slice(Math.min(from,to),Math.max(from,to)+1):[b]){on?picked.add(t.game):picked.delete(t.game);t.setAttribute('aria-pressed',on)}
+  lastTile=b;if(quick&&!picked.size&&show!=='hidden'){picked=null;for(const t of tiles)t.removeAttribute('aria-pressed')}showPicked()}
 function showGames(){const q=$('find').value.trim().toLowerCase(),all=lib.games,hid=lib.hidden,mine=all.filter(x=>x.mine).length,fit=(show==='hidden'?hid:all).filter(x=>(x.title+' '+x.code).toLowerCase().includes(q)&&(show==='all'||show==='hidden'||x.mine===(show==='mine')));
   const tile=x=>{const img=make('img',{alt:'',decoding:'async',loading:'lazy'}),b=make('button',{type:'button',className:'game'},make('span',{className:'pic'},make('i',{textContent:x.title.slice(0,1)}),img,...regionOf(x.code)?[make('em',{textContent:regionOf(x.code),title:'Region'})]:[]),make('b',{textContent:x.title}),make('small',{textContent:x.code+(lib.key==='gb'?x.color?' · GBC':' · GB':'')}));img.hidden=true;x.img=img;const u=covers.get(lib.key+x.code)||boxes.get(lib.key+x.code);if(u)showPic(img,u)
-    if(!x.mine)b.append(make('small',{className:'tag',textContent:'Built in'}));if(picked)b.setAttribute('aria-pressed',picked.has(x));b.onclick=()=>{if(!picked)return edit(x);picked.has(x)?picked.delete(x):picked.add(x);b.setAttribute('aria-pressed',picked.has(x));showPicked()};return b};
+    if(!x.mine)b.append(make('small',{className:'tag',textContent:'Built in'}));if(picked)b.setAttribute('aria-pressed',picked.has(x));b.game=x;
+    const tick=make('span',{className:'tick',title:'Select'});tick.onclick=e=>{if(picked||busy)return;e.stopPropagation();picked=new Set;quick=true;for(const t of $('games').children)t.setAttribute('aria-pressed',false);choose(b,false)};b.append(tick);
+    b.onclick=e=>picked?choose(b,e.shiftKey):edit(x);return b};
   if(show==='hidden'&&!picked)picked=new Set;$('games').replaceChildren(...fit.map(tile));$('find').hidden=all.length+hid.length<8;$('tools').hidden=!all.length&&!hid.length;
   for(const[k,n,t]of[['all',all.length,'All'],['mine',mine,'Yours'],['built',all.length-mine,'Built in'],['hidden',hid.length,'Hidden']]){$('f-'+k).textContent=t+' ('+n+')';$('f-'+k).setAttribute('aria-pressed',show===k)}
   $('nolist').hidden=!!(lib.list||appList||lib.fresh);$('restore').hidden=!lib.list;$('empty').hidden=!!fit.length||!$('nolist').hidden;$('empty').textContent=show==='hidden'&&!hid.length?'Nothing is hidden. Games that you delete come here.':all.length?'No game matches.':'No games here yet. Add the first one.';showPicked()}
 function showPicked(){const bin=show==='hidden';$('add').hidden=$('select').hidden=!!picked&&!bin;$('select').hidden||=bin;$('picked').hidden=!picked||bin&&!lib.hidden.length;if(!picked)return;const n=picked.size;$('unpick').hidden=bin;$('unhide').hidden=!bin;$('unhide').disabled=!n;$('delmany').className=bin?'plain':'';$('delmany').textContent=bin?'Delete for good':'Delete';$('delmany').hidden=bin&&n>0&&![...picked].some(x=>x.mine);$('pickn').textContent=n?plural(n,'game')+' selected':'Choose the games';$('delmany').disabled=!n;$('pickall').textContent=n&&n===$('games').children.length?'Select none':'Select all'}
 for(const k of['all','mine','built','hidden'])$('f-'+k).onclick=()=>{if(busy)return;const was=show;show=k;if(was==='hidden')picked=null;if(picked)picked.clear();showGames();loadCovers()};
-$('select').onclick=()=>{if(!busy){picked=new Set;showGames()}};$('unpick').onclick=()=>{picked=null;showGames()};
+$('select').onclick=()=>{if(!busy){picked=new Set;quick=false;showGames()}};$('unpick').onclick=()=>{picked=null;showGames()};
 $('pickall').onclick=()=>{const tiles=[...$('games').children],all=tiles.every(t=>t.getAttribute('aria-pressed')==='true');for(const t of tiles)if((t.getAttribute('aria-pressed')==='true')===all)t.click()};
 // several games, or one: deleting works the same way
 const leaving=x=>({key:x.key,title:x.title,old:x.code,rom:x.rom,mine:x.mine,paths:[x.rom,...strings(x.e).filter(v=>partsOf(v)&&/\.(png|jpe?g)$/i.test(v))]});
