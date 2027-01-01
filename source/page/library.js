@@ -1,6 +1,6 @@
 // ---- the apps and their games ---------------------------------------------
 const CLASSICS=[['gb','Game Boy','0100C62011050000'],['gba','Game Boy Advance','010012F017576000'],['','NES','0100D870045B6000'],['','Super NES','01008D300C50C000'],['','Nintendo 64','0100C9A00ECE6000'],['','SEGA Genesis','0100B3C014BDA000']];
-let lib=null,coverRun=0,ownCode=false;const covers=new Map;
+let lib=null,coverRun=0,ownCode=false,show='all',picked=null;const covers=new Map,dumps={};   // dumps: the app's own files, if they were chosen
 const note=(m,bad)=>{$('libmsg').hidden=!m;$('libmsg').classList.toggle('bad',!!bad);$('libmsg').textContent=m||''};
 const lockAll=on=>{busy=on;for(const b of['pick','again','usb','ftp','card'])$(b).disabled=on};
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
@@ -15,7 +15,7 @@ const dataOf=key=>opt(async()=>{const dir=await(await contentsOf(root)).getDirec
 // games of a list; "mine" have their own folder on the card, the others are inside the app
 async function gamesOf(list,romfs){const folders=new Map,inside=async dir=>{if(!folders.has(dir)){const n=new Set,h=dir?await opt(()=>sub(romfs,dir)):romfs;if(h)for await(const x of h.values())if(x.kind==='directory')n.add(x.name.toLowerCase());folders.set(dir,n)}return folders.get(dir)};
   const out=[];for(const[key,e]of Object.entries(dig(list.json,list.at))){const rom=romOf(e);if(!rom)continue;const p=partsOf(rom),code=stemOf(rom),folder=p.at(-2);
-    out.push({key,e,rom,code,title:titleOf(e,code),cover:coverOf(e),color:e.platform?e.platform==='CGB':/\.gbc$/i.test(rom),mine:!!folder&&(await inside(p.slice(0,-2).join('/'))).has(folder.toLowerCase())})}
+    out.push({key,e,rom,code,title:titleOf(e,code),cover:coverOf(e),color:e.platform?e.platform==='CGB':/\.gbc$/i.test(rom),mine:!!folder&&!!romfs&&(await inside(p.slice(0,-2).join('/'))).has(folder.toLowerCase())&&!!await reach(romfs,rom)})}
   return out.sort((a,b)=>a.title.localeCompare(b.title))}
 
 async function scan(){                  // after connecting: which apps are there?
@@ -32,25 +32,43 @@ async function scan(){                  // after connecting: which apps are ther
     card(2);busy=false;to(6)}
   catch(e){card(2,1,...fail(e))}finally{lockAll(false)}}
 
-async function openApp(key,msg=''){if(busy)return;busy=true;to(7);coverRun++;$('h7').textContent=APPS[key].name+' games';$('games').replaceChildren();$('builtin').replaceChildren();$('nolist').hidden=$('inapp').hidden=true;$('add').disabled=true;note('Reading the games…');
+async function openApp(key,msg=''){if(busy)return;busy=true;to(7);coverRun++;$('h7').textContent=APPS[key].name+' games';$('games').replaceChildren();$('nolist').hidden=$('tools').hidden=true;picked=null;$('add').disabled=true;note('Reading the games…');
   try{root.fs?.cache.clear();const contents=await contentsOf(root),d=await dataOf(key),romfs=d?.romfs||null,list=romfs&&await readList(romfs);
     const ex=d&&await opt(()=>reach(d.dir,'exefs/subsdk9')),plugin=!ex?'none':sha1(await bytes(ex))===APPS[key].sha1?'ours':'other';
-    const same=lib?.key===key;lib={key,contents,dir:d?.dir||null,romfs,list,plugin,games:list?await gamesOf(list,romfs):[],fresh:false,texts:null};if(!same){appList=null;$('appmsg').textContent='';$('find').value=''}
+    const same=lib?.key===key;lib={key,contents,dir:d?.dir||null,romfs,list,plugin,games:list?await gamesOf(list,romfs):[],fresh:false,texts:null};if(!same){appList=null;$('appmsg').textContent='';$('find').value='';show='all'}if(!list&&dumps[key])await useDump(dumps[key])
     game={name:'',app:key,color:'#5a6ea8',info:{}};hadPlugin=plugin==='ours';showGames();note(msg)}
   catch(e){const[m,n]=fail(e);note(m+'. '+n,true)}finally{busy=false;$('add').disabled=!lib||lib.key!==key||!(lib.list||appList||lib.fresh)}
   loadCovers()}
-function showGames(){const q=$('find').value.trim().toLowerCase(),fit=lib.games.filter(x=>(x.title+' '+x.code).toLowerCase().includes(q)),mine=fit.filter(x=>x.mine),own=lib.games.filter(x=>x.mine).length,inside=fit.filter(x=>!x.mine);
-  const tile=x=>{const img=make('img',{alt:'',decoding:'async'}),b=make('button',{type:'button',className:'game'},make('span',{className:'pic'},make('i',{textContent:x.title.slice(0,1)}),img),make('b',{textContent:x.title}),make('small',{textContent:x.code+(lib.key==='gb'?x.color?' · GBC':' · GB':'')}));img.hidden=true;x.img=img;const u=covers.get(lib.key+x.code);if(u){img.src=u;img.hidden=false}b.onclick=()=>edit(x);return b};
-  $('games').replaceChildren(...mine.map(tile));$('builtin').replaceChildren(...inside.map(x=>{const b=make('button',{type:'button',className:'line',textContent:x.title});b.onclick=()=>edit(x);return b}));
-  $('inapp').hidden=!inside.length;$('inapp').querySelector('summary').textContent=plural(inside.length,'game')+' built into the app';
-  $('find').hidden=lib.games.length<8;$('nolist').hidden=!!(lib.list||appList||lib.fresh);$('empty').hidden=!!own&&!!mine.length||!$('nolist').hidden;$('empty').textContent=own?'No game of yours matches.':'No games of yours here yet. Add the first one.'}
+function showGames(){const q=$('find').value.trim().toLowerCase(),all=lib.games,mine=all.filter(x=>x.mine).length,fit=all.filter(x=>(x.title+' '+x.code).toLowerCase().includes(q)&&(show==='all'||x.mine===(show==='mine')));
+  const tile=x=>{const img=make('img',{alt:'',decoding:'async'}),b=make('button',{type:'button',className:'game'},make('span',{className:'pic'},make('i',{textContent:x.title.slice(0,1)}),img),make('b',{textContent:x.title}),make('small',{textContent:x.code+(lib.key==='gb'?x.color?' · GBC':' · GB':'')}));img.hidden=true;x.img=img;const u=covers.get(lib.key+x.code);if(u){img.src=u;img.hidden=false}
+    if(!x.mine)b.append(make('small',{className:'tag',textContent:'Built in'}));if(picked)b.setAttribute('aria-pressed',picked.has(x));b.onclick=()=>{if(!picked)return edit(x);picked.has(x)?picked.delete(x):picked.add(x);b.setAttribute('aria-pressed',picked.has(x));showPicked()};return b};
+  $('games').replaceChildren(...fit.map(tile));$('find').hidden=all.length<8;$('tools').hidden=!all.length;
+  for(const[k,n,t]of[['all',all.length,'All'],['mine',mine,'Yours'],['built',all.length-mine,'Built in']]){$('f-'+k).textContent=t+' ('+n+')';$('f-'+k).setAttribute('aria-pressed',show===k)}
+  $('nolist').hidden=!!(lib.list||appList||lib.fresh);$('restore').hidden=!lib.list;$('empty').hidden=!!fit.length||!$('nolist').hidden;$('empty').textContent=all.length?'No game matches.':'No games here yet. Add the first one.';showPicked()}
+function showPicked(){$('add').hidden=$('select').hidden=!!picked;$('picked').hidden=!picked;if(!picked)return;const n=picked.size;$('pickn').textContent=n?plural(n,'game')+' selected':'Choose the games';$('delmany').disabled=!n;$('pickall').textContent=n&&n===$('games').children.length?'Select none':'Select all'}
+for(const k of['all','mine','built'])$('f-'+k).onclick=()=>{show=k;if(picked)picked.clear();showGames();loadCovers()};
+$('select').onclick=()=>{if(!busy){picked=new Set;showGames()}};$('unpick').onclick=()=>{picked=null;showGames()};
+$('pickall').onclick=()=>{const tiles=[...$('games').children],all=tiles.every(t=>t.getAttribute('aria-pressed')==='true');for(const t of tiles)if((t.getAttribute('aria-pressed')==='true')===all)t.click()};
+// several games, or one: deleting works the same way
+const leaving=x=>({key:x.key,title:x.title,old:x.code,rom:x.rom,mine:x.mine,paths:[x.rom,...strings(x.e).filter(v=>partsOf(v)&&/\.(png|jpe?g)$/i.test(v))]});
+function deleteGames(xs){const L=lib;game={name:'',app:L.key,color:'#5a6ea8',info:{}};plan={...L.list,before:L.list.raw,contents:L.contents,dir:L.dir,romfs:L.romfs,del:true,many:xs.map(leaving),title:xs.length>1?plural(xs.length,'game'):xs[0].title,old:xs[0].code,stem:xs[0].code,rom:xs[0].rom,slots:[],pics:[]}}
+$('delmany').onclick=async()=>{if(busy||!picked?.size)return;coverRun++;busy=true;try{await loadTexts();deleteGames([...picked]);prepare();to(4)}catch(e){const[m,n]=fail(e);note(m+'. '+n,true)}finally{busy=false}};
 $('find').oninput=showGames;
-async function loadCovers(){const run=++coverRun;for(const x of lib?.games||[]){const k=lib.key+x.code;if(!x.mine||!x.cover||covers.has(k))continue;
-    try{const f=await openAt(lib.romfs,x.cover);if(run!==coverRun)return;if(!f)continue;const b=await bytes(f);covers.set(k,URL.createObjectURL(new Blob([b])));if(x.img){x.img.src=covers.get(k);x.img.hidden=false}if(run!==coverRun)return}catch{if(run!==coverRun)return}}}
+async function loadCovers(){const run=++coverRun,key=lib?.key,own=dumps[key];for(const x of [...lib?.games||[]].sort((a,b)=>b.mine-a.mine)){const k=key+x.code;if(!x.cover||covers.has(k))continue;
+    try{const dir=partsOf(x.cover).slice(0,-1).join('/');let f=x.mine||lib.romfs&&await opt(()=>sub(lib.romfs,dir))?await openAt(lib.romfs,x.cover):null;if(!f&&own)f=await openAt(own.romfs,x.cover);if(run!==coverRun)return;if(!f)continue;const b=await bytes(f);covers.set(k,URL.createObjectURL(new Blob([b])));if(x.img){x.img.src=covers.get(k);x.img.hidden=false}if(run!==coverRun)return}catch{if(run!==coverRun)return}}}
+// the app's own files: they bring its built-in games and their covers
+async function findDump(h){let level=[h];for(let i=0;i<5&&level.length;i++){const next=[];for(const d of level){const l=await opt(()=>d.getDirectoryHandle('titles'))&&await readList(d);if(l)return{list:l,romfs:d};if(next.length<40)for await(const x of d.values())if(x.kind==='directory')next.push(x)}level=next}
+  const l=await learnFromApp(h);return l?{list:l,learned:l,romfs:h}:null}
+async function useDump(d){if(d.learned)appList=d.learned;else{lib.list={...d.list,raw:null};lib.games=await gamesOf(lib.list,lib.romfs)}}   // no list on the card yet: start from the app's own
+async function chooseDump(say){let h;try{h=await readFolder()}catch(e){if(e.name!=='AbortError')say(fail(e)[1],true);return null}
+  say('Looking for the games of the app…');const d=await findDump(h);const ok=d&&Object.values(dig(d.list.json,d.list.at)).some(e=>(lib.key==='gba')===/\.gba$/i.test(romOf(e)));if(!ok){say('No '+APPS[lib.key].name+' games were found in this folder. Choose the RomFS of that app.',true);return null}dumps[lib.key]=d;return d}
+$('restore').onclick=async()=>{if(busy)return;busy=true;try{const d=await chooseDump(note);if(!d)return;const have=new Set(lib.games.map(x=>x.code)),from=await gamesOf(d.list,null),back=from.filter(x=>!have.has(x.code));showGames();loadCovers();
+    if(!back.length){note('All built-in games are in the list already. Their covers are shown now.');return}
+    game={name:'',app:lib.key,color:'#5a6ea8',info:{}};plan={...lib.list,before:lib.list.raw,contents:lib.contents,dir:lib.dir,romfs:lib.romfs,back:back.map(x=>[x.key,x.e]),title:plural(back.length,'built-in game'),old:'',stem:'',rom:back[0].rom,slots:[],pics:[]};note('');prepare();to(4)}
+  catch(e){const[m,n]=fail(e);note(m+'. '+n,true)}finally{busy=false}};
 $('fresh').onclick=()=>{if(busy)return;lib.fresh=true;showGames();$('add').disabled=false;note('New list ready. It is written to the card with your first game.')};
-$('appfiles').onclick=async()=>{if(busy)return;let h;try{h=await readFolder()}catch(e){if(e.name!=='AbortError')$('appmsg').textContent=fail(e)[1];return}
-  busy=true;$('appmsg').textContent='Looking for a game to learn from…';
-  try{appList=await learnFromApp(h);if(appList){showGames();$('add').disabled=false;note('Learned the format from '+appList.old+', with '+plural(Object.keys(dig(appList.json,appList.at)).length,'game')+' in the list. Now add a game.')}else $('appmsg').textContent='No '+APPS[lib.key].name+' game was found in this folder. Choose the RomFS of that app.'}
+$('appfiles').onclick=async()=>{if(busy)return;busy=true;
+  try{const d=await chooseDump(m=>{$('appmsg').textContent=m});if(d){await useDump(d);showGames();$('add').disabled=false;note('Found '+plural(Object.keys(dig(d.list.json,d.list.at)).length,'built-in game')+'. Nothing is written to the card until you save a change.');loadCovers()}}
   catch(e){$('appmsg').textContent=fail(e)[1]}finally{busy=false}};
 $('toapps').onclick=()=>{if(!busy){coverRun++;scan()}};$('leave').onclick=async()=>{if(busy)return;await closeLink();card(2);to(2)};
 
@@ -61,28 +79,29 @@ async function loadTexts(){if(lib.texts)return;lib.texts=[];const d=lib.romfs&&a
 const readAbout=c=>{const t=lib.texts.find(x=>/^en/i.test(x.lang)&&x.json.strings[aboutKey(c)])||lib.texts.find(x=>x.json.strings[aboutKey(c)]);return String(t?.json.strings[aboutKey(c)]||'').split(/\n\s*\n/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean).join('\n\n')};
 // the app does not break lines by itself
 const wrapAbout=t=>t.trim().split(/\n/).map(p=>{const out=[''];for(const w of p.split(/\s+/)){const l=out.at(-1);if(l&&(l+' '+w).length>48)out.push(w);else out[out.length-1]=l?l+' '+w:w}return out.join('\n')}).join('\n');
-function textFiles(p){const was=aboutKey(p.old),now=p.del?null:aboutKey(p.stem),out=[];for(const t of lib.texts||[]){const s={...t.json.strings},kept=p.edit||p.drop||p.del?s[was]:undefined;if(now!==was&&(p.drop||p.del))delete s[was];
-    if(p.about!==p.aboutWas){if(now){if(p.about)s[now]=wrapAbout(p.about);else delete s[now]}}else if(now&&now!==was&&kept!==undefined)s[now]=kept;
+function textFiles(p){if(p.back)return[];const was=aboutKey(p.old),now=p.del?null:aboutKey(p.stem),out=[];for(const t of lib.texts||[]){const s={...t.json.strings},kept=p.edit||p.drop?s[was]:undefined;if(p.del)for(const x of p.many)delete s[aboutKey(x.old)];else if(now!==was&&p.drop)delete s[was];
+    if(!p.del){if(p.about!==p.aboutWas){if(p.about)s[now]=wrapAbout(p.about);else delete s[now]}else if(now!==was&&kept!==undefined)s[now]=kept}
     const x=JSON.stringify({...t.json,strings:s});if(x!==JSON.stringify(t.json))out.push([t.path,new TextEncoder().encode(x)])}return out}
 
 // ---- one game: change or delete ------------------------------------------------
 async function edit(x){if(busy)return;busy=true;coverRun++;note('Reading '+x.title+'…');const L=lib;
   try{original=null;found=[];hackName=x.title;ownCode=false;game={name:x.title,app:L.key,color:'#5a6ea8',info:{}};
     const f=x.mine?await openAt(L.romfs,x.rom):null;patched=f?await bytes(f):new Uint8Array(0);code=L.key==='gba'?text(patched,0xac,4):text(patched,0x13f,4);
-    const m=f&&await study(x.e,L.romfs)||{from:x.e,rom:x.rom,old:x.code,pics:[]};
-    plan={...L.list,before:L.list.raw,contents:L.contents,dir:L.dir,romfs:L.romfs,made:[],moved:[],...m,edit:true,key:x.key,builtin:!f,title:x.title,clock:!!f&&hasMagic(patched)};
-    await loadTexts();shots=[];stopEmu();if(f)takeShots(patched);await details();note('')}
+    const own=dumps[L.key],m=f&&await study(x.e,L.romfs)||{from:x.e,rom:x.rom,old:x.code,pics:[]},inApp=!f&&own?await openAt(own.romfs,x.rom):null;
+    if(!f)for(const v of new Set(strings(x.e).filter(v=>partsOf(v)&&/\.(png|jpe?g)$/i.test(v)))){const h=own&&await openAt(own.romfs,v),img=h?await pictureFile(h).catch(()=>null):null,big=/cover|front|box/i.test(Object.keys(x.e).find(k=>x.e[k]===v)||'')||v===x.cover;m.pics.push({path:v,w:img?.width||(big?512:400),h:img?.height||(big?512:300),now:img})}
+    plan={...L.list,before:L.list.raw,contents:L.contents,dir:L.dir,romfs:L.romfs,made:[],moved:[],...m,edit:true,key:x.key,item:x,builtin:!f,title:x.title,clock:!!f&&hasMagic(patched)};
+    await loadTexts();shots=[];stopEmu();if(f)takeShots(patched);else if(inApp)takeShots(await bytes(inApp));await details();note('')}
   catch(e){const[m,n]=fail(e);note(m+'. '+n,true)}finally{busy=false}}
 function afterDetails(){const p=plan;p.about=p.aboutWas=p.edit||p.drop?readAbout(p.old):'';
   $('about').value=p.about;$('aboutbox').hidden=!lib.texts?.length;$('artbox').hidden=!p.slots.length;$('romfacts').hidden=!patched.length;
-  $('lead').textContent=p.builtin?'This game is inside the app. You can change what the list says about it.':p.edit?'Change anything you like, then save.':'Filled in from your ROM. Change anything you like.'+(p.noDate?' The release date is not in the ROM, so check it.':'');
+  $('lead').textContent=p.builtin?'This game is built into the app. Your changes go on the card, over the app’s own.':p.edit?'Change anything you like, then save.':'Filled in from your ROM. Change anything you like.'+(p.noDate?' The release date is not in the ROM, so check it.':'');
   $('clockline').hidden=!p.clock&&!p.clash;$('clockline').textContent=p.clock?'Its clock follows the Switch.':p.clash?'Another mod uses the place of the clock plugin, so the game is added without the clock patch.':'';
-  $('del').hidden=!p.edit;$('del').textContent=p.builtin?'Hide from the app':'Delete game';$('same').textContent='';$('back2').onclick=()=>{if(!busy){stopEmu();p.edit?backToGames():to(1)}}}
+  $('del').hidden=!p.edit;$('same').textContent='';$('back2').onclick=()=>{if(!busy){stopEmu();p.edit?backToGames():to(1)}}}
 $('about').oninput=e=>{plan.about=e.target.value.trim()};
 const backToGames=()=>{to(7);showGames();loadCovers()};
-const changed=p=>p.del||p.code||p.drop||p.romPath!==p.rom||JSON.stringify(p.entry)!==JSON.stringify(p.from)||p.slots.some(s=>s.pick!=='keep'||s.fill)||p.about!==p.aboutWas;
-$('next').onclick=()=>{if(busy)return;if(!changed(plan)){$('same').textContent='You have not changed anything yet.';return}plan.del=false;prepare();to(4)};
-$('del').onclick=()=>{if(busy)return;plan.del=true;prepare();to(4)};
+const changed=p=>p.code||p.drop||p.romPath!==p.rom||JSON.stringify(p.entry)!==JSON.stringify(p.from)||p.slots.some(s=>s.pick!=='keep'||s.fill)||p.about!==p.aboutWas;
+$('next').onclick=()=>{if(busy)return;if(!changed(plan)){$('same').textContent='You have not changed anything yet.';return}prepare();to(4)};
+$('del').onclick=()=>{if(busy)return;const keep=plan;deleteGames([keep.item]);plan.keep=keep;prepare();to(4)};
 
 // ---- step 1: a ROM from this computer ---------------------------------------------
 const cleanName=f=>{let n=f.replace(/\.[^.]*$/,'').replace(/_/g,' ').replace(/\s*[([][^)\]]*[)\]]/g,'').trim();const m=/^(.*?), (The|A|An)( - .*)?$/.exec(n);if(m)n=m[2]+' '+m[1]+(m[3]||'');return n.replace(/ - /g,': ').slice(0,80)||'New game'};
