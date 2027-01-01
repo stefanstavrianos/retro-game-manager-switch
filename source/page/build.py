@@ -19,8 +19,8 @@ def cut(a, b, new):
     assert s.count(a) == 1, (s.count(a), a[:90]); i = s.index(a); j = s.index(b, i); s = s[:i] + new + s[j:]
 
 
-swap("<title>SwitchRTC</title>", "<title>Retro Game Manager for Switch</title>")
-cut('<meta name="claude:search"', "\n", '<meta name="claude:search" content="Retro Game Manager for Switch, a browser page that connects to a modded Nintendo Switch and manages the games in the Game Boy and Game Boy Advance Nintendo Classics apps: add, edit and delete games, pictures and metadata.">')
+swap("<title>SwitchRTC</title>", parts["HEAD"].strip())
+cut('<meta name="claude:search"', "\n", '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>')
 swap("<h1>SwitchRTC <small>Beta</small></h1>", "<h1>Retro Game Manager <small>Beta</small></h1>")
 cut('<ol id="rail">', '</header>', '<ol id="rail"><li>Connect</li><li>App</li><li>Games</li></ol>')
 # small changes in the shared code
@@ -38,9 +38,12 @@ cut('<details id="appbox">', "</div>\n<svg", "")
 swap("<p>Filled in from your ROM. Change anything you like.</p>\n<div id=\"fields\"></div>", '<p id="lead"></p><p id="clockline"></p>\n<div id="fields"></div>\n<label id="aboutbox">Description<textarea id="about" autocomplete="off"></textarea></label>')
 swap("<details><summary>Read from the ROM</summary>", '<details id="romfacts"><summary>Read from the ROM</summary>')
 swap('<div class="row"><button autocomplete="off" id="next">Continue</button><button autocomplete="off" class="plain" data-to="2">Back</button></div>', '<div class="row"><button autocomplete="off" id="next">Continue</button><button autocomplete="off" class="plain" id="back2">Back</button><button autocomplete="off" id="del">Delete game</button><p id="same" role="status"></p></div>')
-cut('<section class="step win" id="s5" hidden>', "</main>", parts["DONE"] + parts["LIBRARY"] + parts["CSS"])
+cut('<section class="step win" id="s5" hidden>', "</main>", parts["DONE"] + parts["LIBRARY"] + parts["CSS"] + parts["MORE"])
+# the first thing on the page is the connection, also before the code runs
+swap('<section class="step win" id="s1">', '<section class="step win" id="s1" hidden>')
+swap('<section class="step win" id="s2" hidden>', '<section class="step win" id="s2">')
 # code
-cut("function to(n){", "all('[data-to]')", """function to(n){step=n;for(let i=1;i<8;i++)$('s'+i).hidden=i!==n;const at=n===2?0:n===6?1:2;
+cut("function to(n){", "all('[data-to]')", """function to(n){step=n;for(let i=1;i<8;i++)$('s'+i).hidden=i!==n;$('more').hidden=n!==2||!!window.managerBridge;const at=n===2?0:n===6?1:2;
   [...$('rail').children].forEach((l,i)=>{l.className=i<at?'done':i===at?'now':'';i===at?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')});
   scrollTo(0,0);$('s'+n).querySelector('h2').focus({preventScroll:true})}
 """)
@@ -72,4 +75,5 @@ for a, b in (("switchrtc.py", "retro-game-manager.py"), ("stefanstavrianos/Switc
     assert a in s, a; s = s.replace(a, b)
 left = sorted(set(re.findall(r".{0,40}switchrtc.{0,30}", s, re.I)))
 assert not left, left
+swap("%CLOCKLINK%", '<a href="https://stefanstavrianos.github.io/SwitchRTC/">SwitchRTC, the clock patcher</a>')
 open(os.path.join(top, "index.html"), "w", encoding="utf-8").write(s)

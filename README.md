@@ -109,6 +109,8 @@ Hidden games are remembered in `retro-game-manager-hidden.json` in the app's fol
   connections, the clock patch, the list format, the pictures and the details.
 - `source/page/` holds what makes it a manager. `clock.js` is the check for clocks.
 - `source/helper/helper.py` is the program around the page.
+- `icon.svg`, `favicon.ico`, `share.png`, `site.webmanifest` and `sitemap.xml` are for browsers, search
+  engines and shared links.
 - `source/app/` builds the packages. GitHub builds and tries them after every change.
 
 ## Credits
