@@ -64,6 +64,7 @@ swap("const style=(o,v)=>low(o)?", "const style=(o,v)=>low(o)&&/[a-z]/.test(o)?"
 swap("f=p.edit&&await openAt(p.romfs,path)", "f=p.edit&&p.romfs&&await openAt(p.romfs,path)")
 swap("pick:moved||(f?'keep':'auto'),now:f?await pictureFile(f):null", "pick:moved||(f||p.builtin?'keep':'auto'),now:f?await pictureFile(f):x.now||null")
 swap(":'No pictures could be taken from this ROM.", ":plan.builtin?'This picture is inside the app. Choose one of your own to replace it.':'No pictures could be taken from this ROM.")
+swap("[['Now on the card','keep'", "[[P.builtin?'Now in the app':'Now on the card','keep'")
 # names
 for a, b in (("switchrtc.py", "retro-game-manager.py"), ("stefanstavrianos/SwitchRTC/releases", "stefanstavrianos/retro-game-manager-switch/releases"), ("stefanstavrianos.github.io/SwitchRTC/", "stefanstavrianos.github.io/retro-game-manager-switch/"),
              ("SwitchRTC.exe", "RetroGameManager.exe"), ("SwitchRTC.deb", "RetroGameManager.deb"), ("SwitchRTC.rpm", "RetroGameManager.rpm"), ("window.switchrtcBridge", "window.managerBridge"), ("window.switchrtcUsb", "window.managerUsb"),

@@ -30,6 +30,11 @@ Chromium or Edge on a computer. There is nothing to install.
 - **Deletes games**, one or several at once. Deleted games leave the app and wait under
   **Hidden**, where you can restore them. Your own can also be deleted there for good, with
   their files. Built-in games stay inside the app. Saves are not touched.
+- **Shows the boxes of the built-in games.** Their own covers are locked inside the app, so the
+  page finds each game by its code or title in the
+  [libretro thumbnail collection](https://github.com/libretro-thumbnails) and shows the picture
+  from there. This needs the internet. Nothing from your card is sent and no picture is saved.
+  `boxart/` holds only the names; `python3 source/boxart.py` refreshes them.
 - **Finds missing built-in games** in the app's own files, and shows their covers.
 - **Undo.** Every change keeps a copy of the old list on the card, is read back to check it,
   and can be undone on the next page.
